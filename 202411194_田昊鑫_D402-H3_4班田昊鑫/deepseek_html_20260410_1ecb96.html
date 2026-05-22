@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>重返未来1999 · 真理揭示者 | 手势点名</title>
+    <!-- SheetJS 核心库 -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- MediaPipe Hands -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: #1f1a1c;
+            background-image: radial-gradient(circle at 15% 30%, rgba(90, 60, 50, 0.4) 2%, transparent 2.5%),
+                              radial-gradient(circle at 75% 70%, rgba(160, 120, 80, 0.2) 1.5%, transparent 2%);
+            background-size: 48px 48px, 32px 32px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Times New Roman', 'Georgia', 'Cormorant Garamond', 'Segoe UI', serif;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: #fdf7e7;
+            background: linear-gradient(145deg, #faf3e0 0%, #f3e9d2 100%);
+            border-radius: 28px 42px 28px 42px;
+            box-shadow: 0 30px 45px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 245, 215, 0.8);
+            padding: 28px 28px 32px;
+            border: 1px solid #c8aa6e;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .container::before {
+            content: "⚜️";
+            position: absolute;
+            top: 12px;
+            left: 24px;
+            font-size: 28px;
+            opacity: 0.2;
+            font-family: monospace;
+            pointer-events: none;
+        }
+        .container::after {
+            content: "⚜️";
+            position: absolute;
+            bottom: 12px;
+            right: 24px;
+            font-size: 28px;
+            opacity: 0.2;
+            transform: rotate(90deg);
+            pointer-events: none;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #c6a15b;
+            padding-bottom: 10px;
+            position: relative;
+        }
+        h1 {
+            font-size: 2.3rem;
+            font-weight: 600;
+            letter-spacing: 3px;
+            color: #2d2418;
+            text-shadow: 3px 3px 0px #dccfaa;
+            font-family: 'Cinema', 'Georgia', serif;
+            word-break: keep-all;
+        }
+        .sub {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #5f4c2b;
+            font-style: italic;
+        }
+        .total-badge {
+            background: #e6d8bd;
+            padding: 4px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            border: 1px solid #be9e60;
+        }
+        .total-badge span {
+            font-weight: bold;
+            color: #9b4b2e;
+            font-size: 1.2rem;
+            margin: 0 4px;
+        }
+        .info-tip {
+            font-size: 0.7rem;
+            background: #e9dfc7;
+            padding: 4px 12px;
+            border-radius: 40px;
+            color: #6b4c2c;
+        }
+
+        .revealer-label {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 1rem;
+            letter-spacing: 3px;
+            font-weight: 500;
+            color: #bb7a3a;
+            text-transform: uppercase;
+            font-family: monospace;
+        }
+        .name-screen {
+            background: #fef7e8;
+            margin: 12px 0 8px;
+            border-radius: 42px;
+            box-shadow: inset 0 2px 6px rgba(80, 50, 20, 0.2), 0 12px 20px -8px rgba(0,0,0,0.3);
+            padding: 24px 20px;
+            text-align: center;
+            border: 1px solid #e9cf96;
+        }
+        #rollingName {
+            font-size: 4rem;
+            font-weight: 800;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            color: #6b3f1c;
+            text-shadow: 2px 2px 0 #e9c891;
+            letter-spacing: 2px;
+            transition: 0.1s;
+        }
+        @keyframes popReveal {
+            0% { transform: scale(0.96); opacity: 0.7; text-shadow: 0 0 0 #f5bc70; }
+            100% { transform: scale(1.02); opacity: 1; text-shadow: 0 0 10px #f3b05e; }
+        }
+        .highlight {
+            animation: popReveal 0.28s cubic-bezier(0.2, 1.2, 0.4, 1);
+        }
+
+        /* 摄像头与手势区域 */
+        .gesture-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 20px 0 10px;
+            align-items: stretch;
+        }
+        .camera-box {
+            flex: 2;
+            min-width: 240px;
+            background: #2b1e14;
+            border-radius: 28px;
+            padding: 8px;
+            box-shadow: inset 0 0 0 2px #b3925c, 0 8px 12px rgba(0,0,0,0.3);
+        }
+        #videoElement {
+            width: 100%;
+            border-radius: 20px;
+            display: block;
+            transform: scaleX(-1); /* 镜像效果 */
+            background: #1a120c;
+            border: 1px solid #c9aa73;
+        }
+        .gesture-indicator {
+            flex: 1;
+            background: #f3e9d2;
+            border-radius: 30px;
+            padding: 16px 18px;
+            box-shadow: inset 0 1px 6px #a5834e, 0 6px 10px rgba(0,0,0,0.1);
+            border: 1px solid #cbaf78;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .gesture-state {
+            font-size: 1.4rem;
+            font-family: 'Georgia', serif;
+            color: #3e2d18;
+            text-align: center;
+        }
+        .gesture-hint {
+            font-size: 0.9rem;
+            color: #785e3a;
+            margin-top: 12px;
+            text-align: center;
+            border-top: 1px dashed #b3925c;
+            padding-top: 12px;
+        }
+        .hand-icon {
+            font-size: 2.8rem;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .speed-control {
+            background: #e7dbbd;
+            border-radius: 48px;
+            padding: 10px 20px;
+            margin: 14px 0 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #be9e60;
+        }
+        .speed-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-family: monospace;
+            color: #4b341b;
+        }
+        input[type="range"] {
+            flex: 2;
+            min-width: 180px;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #ab8a54;
+            border-radius: 6px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #c17834;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #fae5b3;
+            box-shadow: 0 1px 4px black;
+        }
+        #speedValue {
+            background: #302217;
+            color: #e9cf9a;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 18px;
+            margin: 16px 0 10px;
+        }
+        .btn {
+            border: none;
+            background: #5f4430;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.1s linear;
+            box-shadow: 0 4px 0 #2f241b;
+            color: #fef0db;
+            font-family: 'Georgia', serif;
+            letter-spacing: 1px;
+        }
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #2f241b;
+        }
+        .btn-primary {
+            background: #a86f3c;
+            box-shadow: 0 4px 0 #614425;
+        }
+        .btn-outline {
+            background: #7c5b3e;
+            box-shadow: 0 4px 0 #4b341f;
+        }
+        .reset-btn {
+            background: #846b48;
+        }
+        .file-input-label {
+            cursor: pointer;
+        }
+        #excelInput {
+            display: none;
+        }
+        .status-msg {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 0.75rem;
+            background: #f2e8d4;
+            display: inline-block;
+            width: auto;
+            padding: 5px 20px;
+            border-radius: 60px;
+            font-style: italic;
+            color: #735f41;
+        }
+
+        .roster-section {
+            margin-top: 28px;
+            background: #e9deca;
+            border-radius: 32px;
+            padding: 16px 18px;
+            border-top: 2px solid #c8a868;
+            box-shadow: inset 0 1px 4px rgba(98, 68, 34, 0.1), 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .roster-title {
+            font-size: 1rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #4d311b;
+            border-left: 4px solid #c38b47;
+            padding-left: 14px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+        }
+        .add-student-area {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #fbf3e2;
+            padding: 6px 12px;
+            border-radius: 48px;
+        }
+        .add-student-area input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #bc8f54;
+            font-size: 0.9rem;
+            padding: 6px 8px;
+            outline: none;
+            font-family: 'Segoe UI', 'Georgia', monospace;
+            width: 140px;
+            color: #2f2419;
+        }
+        .add-student-area button {
+            background: #a76e39;
+            border: none;
+            color: white;
+            padding: 4px 14px;
+            border-radius: 32px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .student-list-container {
+            max-height: 210px;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 12px;
+            padding: 8px 4px;
+        }
+        .student-tag {
+            background: #fdf1e0;
+            border-radius: 40px;
+            padding: 6px 18px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #4a2f1a;
+            box-shadow: inset 0 0 0 1px #f7e5c2, 0 2px 5px rgba(0,0,0,0.1);
+            cursor: grab;
+            transition: 0.1s;
+            user-select: none;
+            backdrop-filter: blur(2px);
+            font-family: monospace;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .student-tag:active {
+            cursor: grabbing;
+        }
+        .delete-icon {
+            font-size: 1rem;
+            cursor: pointer;
+            color: #b55b3c;
+            font-weight: bold;
+            margin-left: 8px;
+            opacity: 0.6;
+            transition: 0.1s;
+        }
+        .delete-icon:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+        footer {
+            text-align: center;
+            font-size: 0.65rem;
+            margin-top: 20px;
+            color: #a28256;
+        }
+
+        .music-toggle {
+            position: fixed;
+            bottom: 28px;
+            left: 28px;
+            width: 52px;
+            height: 52px;
+            background: #2f241bbc;
+            backdrop-filter: blur(8px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4), 0 0 0 1px #ddb575;
+            z-index: 999;
+            transition: 0.2s;
+        }
+        .music-icon {
+            font-size: 2rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+            animation: spinSlow 8s linear infinite;
+            display: inline-block;
+            color: #ffdfaa;
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .music-toggle:hover {
+            transform: scale(1.05);
+            background: #4f3929cc;
+        }
+
+        @media (max-width: 700px) {
+            #rollingName { font-size: 2.2rem; }
+            .container { padding: 18px; }
+            .student-tag { font-size: 0.7rem; padding: 4px 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>我们终将揭示真理</h1>
+        <div class="sub">
+            <div class="total-badge">📜 名录人数 <span id="totalCount">0</span> 人</div>
+            <div class="info-tip">⚜️ 命运之轮 · 手势揭示 ⚜️</div>
+        </div>
+    </div>
+
+    <!-- 摄像头 + 手势指示器 -->
+    <div class="gesture-panel">
+        <div class="camera-box">
+            <video id="videoElement" autoplay playsinline muted></video>
+        </div>
+        <div class="gesture-indicator">
+            <div class="hand-icon" id="handEmoji">🖐️</div>
+            <div class="gesture-state" id="gestureStateText">等待手势…</div>
+            <div class="gesture-hint">
+                ✊ 握拳 → 开始抽取<br>
+                ✋ 张开手掌 → 停止抽取<br>
+                <span style="font-size:0.75rem;">(摄像头已自动开启)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="revealer-label">📜 揭示者：</div>
+    <div class="name-screen">
+        <div id="rollingName">🎴 等待揭示</div>
+    </div>
+
+    <div class="speed-control">
+        <div class="speed-label"><span>🐚 迟缓</span></div>
+        <input type="range" id="speedSlider" min="0" max="100" value="70">
+        <div id="speedValue">85 ms</div>
+        <div class="speed-label"><span>⚡ 急速</span></div>
+    </div>
+
+    <div class="button-group">
+        <button id="actionBtn" class="btn btn-primary">🎭 随机揭示</button>
+        <button id="importBtn" class="btn btn-outline">📜 导入羊皮卷(Excel)</button>
+        <button id="resetDefaultBtn" class="btn reset-btn">🕯️ 重置奥秘名单</button>
+    </div>
+    <input type="file" id="excelInput" accept=".xlsx, .xls, .csv" />
+
+    <div style="display: flex; justify-content: center;">
+        <div id="msgArea" class="status-msg">✨ 摄像头已启动 · 握拳开始 ✨</div>
+    </div>
+
+    <div class="roster-section">
+        <div class="roster-title">
+            <span>📖 全部受试者名录</span>
+            <div class="add-student-area">
+                <input type="text" id="newStudentName" placeholder="键入新揭示者姓名" maxlength="20">
+                <button id="addStudentBtn">➕ 增添</button>
+            </div>
+        </div>
+        <div id="studentListContainer" class="student-list-container"></div>
+        <div style="font-size: 0.7rem; margin-top: 8px; text-align: center; opacity: 0.7;">※ 拖动姓名至垃圾桶区域删除 ※</div>
+    </div>
+    <footer>🎵 真理的韵律 · 旋转音符可静默乐章</footer>
+</div>
+
+<div id="musicToggleBtn" class="music-toggle">
+    <div class="music-icon">♪♫</div>
+</div>
+
+<script>
+    (function(){
+        "use strict";
+
+        // ---------- 音频模块 (保留原bgm逻辑) ----------
+        let audioContext = null;
+        let audioBuffer = null;
+        let isMusicPlaying = false;
+        let musicGainNode = null;
+        let currentSource = null;
+        function initAudio() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            musicGainNode = audioContext.createGain();
+            musicGainNode.connect(audioContext.destination);
+            musicGainNode.gain.value = 0.65;
+            fetch('bgm1').then(r=>r.arrayBuffer()).catch(()=>fetch('bgm1.mp3').then(r=>r.arrayBuffer()))
+            .then(buf => audioContext.decodeAudioData(buf))
+            .then(buffer => { audioBuffer = buffer; playBackgroundMusic(); })
+            .catch(()=> console.warn("BGM未找到"));
+        }
+        function playBackgroundMusic() {
+            if(!audioContext || !audioBuffer) return;
+            if(currentSource) { try { currentSource.stop(); } catch(e) {} }
+            currentSource = audioContext.createBufferSource();
+            currentSource.buffer = audioBuffer;
+            currentSource.loop = true;
+            currentSource.connect(musicGainNode);
+            currentSource.start(0);
+            isMusicPlaying = true;
+            document.querySelector('.music-icon').innerHTML = "♪♫";
+        }
+        function stopBackgroundMusic() {
+            if(currentSource) { try { currentSource.stop(); } catch(e) {}; currentSource = null; }
+            isMusicPlaying = false;
+            document.querySelector('.music-icon').innerHTML = "♩♬";
+        }
+        function toggleMusic() {
+            if(!audioContext || !audioBuffer) return;
+            if(audioContext.state === 'suspended') {
+                audioContext.resume().then(() => isMusicPlaying ? playBackgroundMusic() : stopBackgroundMusic());
+            } else {
+                isMusicPlaying ? stopBackgroundMusic() : playBackgroundMusic();
+            }
+        }
+        document.body.addEventListener('click', ()=>{
+            if(audioContext && audioContext.state === 'suspended') audioContext.resume();
+        }, { once: true });
+        document.getElementById('musicToggleBtn').addEventListener('click', (e)=>{
+            e.stopPropagation();
+            if(!audioContext) initAudio();
+            if(audioContext && audioContext.state === 'suspended') audioContext.resume();
+            toggleMusic();
+        });
+
+        // ---------- 点名数据 ----------
+        const DEFAULT_NAMES = [
+            "王明麒","田昊鑫","丘晓豪","匡世国","朱亭宇","刘昕妍","刘洪宇","许鹏程","孙瑞清",
+            "李旭喆","李林泽","李依娜","李昱晨","李思嘉","杨欣炎","杨晨朗","吴文深","邱彤",
+            "何青羲","谷采薇","汪俊驰","沈奕延","宋雨函","张菁洋","张盛意","陈志浩","陈禹良",
+            "陈彦安","陈嫣然","林安祖","周佳骏","周帝","郑子谦","郑会玺","郑家乐","柳彦博",
+            "钟营菠","段诗语","姜皓轩","洪扬","洪亮铮","姚孝霖","贺鹏宇","秦弘政","柴郡",
+            "高玥","郭芳菲","唐景睿","龚钊祺","雷子琪","潘子颖"
+        ];
+        const MIN_DELAY = 25, MAX_DELAY = 220;
+        let studentNames = [...DEFAULT_NAMES];
+        let rollingTimer = null;
+        let isRolling = false;
+        let currentSpeed = 85;
+
+        const rollingNameDiv = document.getElementById("rollingName");
+        const actionBtn = document.getElementById("actionBtn");
+        const totalCountSpan = document.getElementById("totalCount");
+        const msgArea = document.getElementById("msgArea");
+        const studentListContainer = document.getElementById("studentListContainer");
+        const speedSlider = document.getElementById("speedSlider");
+        const speedValueSpan = document.getElementById("speedValue");
+        const newStudentInput = document.getElementById("newStudentName");
+
+        function delayToSliderValue(d) { return Math.min(100, Math.max(0, Math.round((MAX_DELAY-d)/(MAX_DELAY-MIN_DELAY)*100))); }
+        function sliderValueToDelay(v) { return Math.round(MAX_DELAY - (v/100)*(MAX_DELAY-MIN_DELAY)); }
+
+        function updateTotalAndRoster() {
+            totalCountSpan.innerText = studentNames.length;
+            renderStudentList();
+            if(studentNames.length === 0) {
+                rollingNameDiv.innerText = "⚠️ 无人名录，请添加";
+                actionBtn.disabled = true;
+            } else {
+                actionBtn.disabled = false;
+                if(!isRolling && (rollingNameDiv.innerText.includes("无人") || rollingNameDiv.innerText.includes("等待"))) 
+                    rollingNameDiv.innerText = studentNames[0];
+            }
+        }
+        function renderStudentList() {
+            studentListContainer.innerHTML = "";
+            studentNames.forEach((name, idx) => {
+                const tag = document.createElement('div');
+                tag.className = 'student-tag';
+                tag.setAttribute('draggable', 'true');
+                tag.innerHTML = `<span>${name}</span><span class="delete-icon">🗑️</span>`;
+                tag.querySelector('.delete-icon').addEventListener('click', (e)=>{
+                    e.stopPropagation();
+                    removeStudentByName(name);
+                });
+                tag.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', name));
+                studentListContainer.appendChild(tag);
+            });
+        }
+        function removeStudentByName(name) {
+            const idx = studentNames.indexOf(name);
+            if(idx !== -1) {
+                if(isRolling) stopRollingAndPick();
+                studentNames.splice(idx,1);
+                updateTotalAndRoster();
+                if(studentNames.length===0) rollingNameDiv.innerText = "📭 名录空虚";
+                else if(!isRolling) rollingNameDiv.innerText = studentNames[0];
+                showMessage(`「${name}」移出`, false);
+            }
+        }
+        function addStudentByName(newName) {
+            let n = newName.trim();
+            if(!n) { showMessage("姓名不可为空", true); return false; }
+            if(studentNames.includes(n)) { showMessage("已存在", true); return false; }
+            if(isRolling) stopRollingAndPick();
+            studentNames.push(n);
+            updateTotalAndRoster();
+            if(!isRolling) rollingNameDiv.innerText = n;
+            showMessage(`➕ ${n}`, false);
+            return true;
+        }
+        function showMessage(msg, isErr=false) {
+            msgArea.innerText = msg;
+            msgArea.style.background = isErr ? "#f2ded0" : "#e2d8bd";
+            setTimeout(()=>{
+                if(!isRolling && studentNames.length) msgArea.innerText = `📖 名录 ${studentNames.length} 人 · 手势待命`;
+                else if(isRolling) msgArea.innerText = `🎭 揭示轮转中 (${studentNames.length})`;
+            }, 1600);
+        }
+        function stopRollingAndPick() {
+            if(rollingTimer) { clearInterval(rollingTimer); rollingTimer = null; }
+            if(isRolling) {
+                isRolling = false;
+                actionBtn.innerHTML = "🎭 随机揭示";
+                const cur = rollingNameDiv.innerText;
+                if(studentNames.length && cur && !cur.includes("无人") && !cur.includes("空虚")) {
+                    rollingNameDiv.classList.add("highlight");
+                    setTimeout(()=>rollingNameDiv.classList.remove("highlight"), 400);
+                    showMessage(`✨ 真理揭示者：${cur} ✨`, false);
+                }
+            }
+        }
+        function startRolling() {
+            if(studentNames.length===0) { showMessage("名录虚空", true); return false; }
+            if(rollingTimer) clearInterval(rollingTimer);
+            isRolling = true;
+            actionBtn.innerHTML = "⏹️ 揭示中止";
+            rollingNameDiv.innerText = studentNames[Math.floor(Math.random()*studentNames.length)];
+            rollingTimer = setInterval(() => {
+                if(studentNames.length && isRolling) 
+                    rollingNameDiv.innerText = studentNames[Math.floor(Math.random()*studentNames.length)];
+                else if(studentNames.length===0) stopRollingAndPick();
+            }, currentSpeed);
+            showMessage(`🎭 轮盘转动 · 间隔${currentSpeed}ms`, false);
+            return true;
+        }
+        function toggleRolling() {
+            if(studentNames.length===0) return;
+            isRolling ? stopRollingAndPick() : startRolling();
+        }
+        function changeSpeed(v) {
+            currentSpeed = sliderValueToDelay(v);
+            speedValueSpan.innerText = currentSpeed + " ms";
+            if(isRolling && rollingTimer) {
+                clearInterval(rollingTimer);
+                rollingTimer = setInterval(() => {
+                    if(studentNames.length && isRolling) rollingNameDiv.innerText = studentNames[Math.floor(Math.random()*studentNames.length)];
+                    else stopRollingAndPick();
+                }, currentSpeed);
+            }
+        }
+        function resetToDefault() {
+            if(isRolling) stopRollingAndPick();
+            studentNames = [...DEFAULT_NAMES];
+            updateTotalAndRoster();
+            rollingNameDiv.innerText = studentNames[0];
+            showMessage(`重置为四班名录 ${studentNames.length}人`, false);
+        }
+        function importExcel(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+                const sheet = wb.Sheets[wb.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(sheet, {header:1});
+                let col = 0;
+                if(rows[0]) {
+                    for(let i=0;i<rows[0].length;i++) if(/姓名|name/i.test(String(rows[0][i]))) { col=i; break; }
+                }
+                const names = rows.slice(1).map(r=>String(r[col]||'').trim()).filter(n=>n);
+                if(names.length){
+                    if(isRolling) stopRollingAndPick();
+                    studentNames = names;
+                    updateTotalAndRoster();
+                    rollingNameDiv.innerText = studentNames[0];
+                    showMessage(`导入 ${names.length} 人`, false);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 绑定UI
+        actionBtn.addEventListener('click', toggleRolling);
+        document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('excelInput').click());
+        document.getElementById('excelInput').addEventListener('change', e=>{ if(e.target.files.length) importExcel(e.target.files[0]); e.target.value=''; });
+        document.getElementById('resetDefaultBtn').addEventListener('click', resetToDefault);
+        document.getElementById('addStudentBtn').addEventListener('click', ()=>{
+            if(addStudentByName(newStudentInput.value)) newStudentInput.value = '';
+        });
+        newStudentInput.addEventListener('keypress', e=>{ if(e.key==='Enter'){ addStudentByName(newStudentInput.value); newStudentInput.value=''; }});
+        speedSlider.addEventListener('input', e=>changeSpeed(parseInt(e.target.value)));
+        document.querySelector('.roster-section').addEventListener('dragover', e=>e.preventDefault());
+        document.querySelector('.roster-section').addEventListener('drop', e=>{
+            e.preventDefault();
+            const name = e.dataTransfer.getData('text/plain');
+            if(name && studentNames.includes(name)) removeStudentByName(name);
+        });
+
+        // 初始化滑块与名录
+        (function initUI(){
+            speedSlider.value = delayToSliderValue(currentSpeed);
+            speedValueSpan.innerText = currentSpeed+' ms';
+            updateTotalAndRoster();
+            rollingNameDiv.innerText = studentNames[0];
+            showMessage('⚜️ 手势就绪 · 握拳开始 ⚜️', false);
+        })();
+
+        // ---------- MediaPipe Hands 手势识别 ----------
+        const video = document.getElementById('videoElement');
+        const gestureStateText = document.getElementById('gestureStateText');
+        const handEmoji = document.getElementById('handEmoji');
+
+        let lastGesture = null; // 'fist' 或 'open'
+        let handsInstance = null;
+        let cameraActive = false;
+
+        // 判断握拳: 所有手指尖y坐标低于指根(或距离判断)
+        function isFist(landmarks) {
+            const tips = [8,12,16,20]; // 食指到小指指尖
+            const dips = [6,10,14,18];  // 第一关节(近似)
+            let bent = 0;
+            for(let i=0;i<4;i++) {
+                if(landmarks[tips[i]].y > landmarks[dips[i]].y) bent++;
+            }
+            // 拇指特殊: 指尖(4) 与 ip(3) 比较
+            const thumbTip = landmarks[4], thumbIP = landmarks[3];
+            const thumbBent = thumbTip.x < thumbIP.x ? 1 : 0;  // 镜像后方向调整
+            return (bent >= 3) && (thumbBent || landmarks[4].y > landmarks[3].y);
+        }
+
+        function isOpenPalm(landmarks) {
+            const tips = [8,12,16,20];
+            const mcp = [5,9,13,17];
+            let extended = 0;
+            for(let i=0;i<4;i++) {
+                if(landmarks[tips[i]].y < landmarks[mcp[i]].y) extended++;
+            }
+            const thumbExtended = landmarks[4].x > landmarks[2].x; 
+            return extended >= 3 && thumbExtended;
+        }
+
+        function onHandsResults(results) {
+            if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+                gestureStateText.innerText = '未检测到手';
+                handEmoji.innerText = '🤚';
+                return;
+            }
+            const landmarks = results.multiHandLandmarks[0];
+            const fist = isFist(landmarks);
+            const open = isOpenPalm(landmarks);
+            
+            let currentGesture = null;
+            if (fist) { currentGesture = 'fist'; handEmoji.innerText = '✊'; gestureStateText.innerText = '握拳 · 开始抽取'; }
+            else if (open) { currentGesture = 'open'; handEmoji.innerText = '🖐️'; gestureStateText.innerText = '手掌张开 · 停止抽取'; }
+            else { handEmoji.innerText = '👋'; gestureStateText.innerText = '其他手势'; }
+
+            // 状态变化触发点名
+            if (currentGesture !== lastGesture) {
+                if (currentGesture === 'fist' && !isRolling && studentNames.length > 0) {
+                    startRolling();
+                } else if (currentGesture === 'open' && isRolling) {
+                    stopRollingAndPick();
+                }
+                lastGesture = currentGesture;
+            }
+        }
+
+        async function setupCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+                video.srcObject = stream;
+                await video.play();
+                cameraActive = true;
+                initMediaPipe();
+            } catch (err) {
+                console.warn("摄像头不可用", err);
+                gestureStateText.innerText = '摄像头未授权';
+                msgArea.innerText = '⚠️ 摄像头未开启，可使用按钮点名';
+            }
+        }
+
+        function initMediaPipe() {
+            const hands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+            hands.setOptions({
+                maxNumHands: 1,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.7,
+                minTrackingConfidence: 0.5
+            });
+            hands.onResults(onHandsResults);
+            handsInstance = hands;
+
+            async function processFrame() {
+                if (!video.paused && !video.ended && cameraActive) {
+                    await hands.send({image: video});
+                }
+                requestAnimationFrame(processFrame);
+            }
+            processFrame();
+        }
+
+        // 自动开启摄像头
+        setupCamera();
+        initAudio(); 
+        // 确保音频上下文在用户交互后激活 (已有点击监听)
+    })();
+</script>
+</body>
+</html>

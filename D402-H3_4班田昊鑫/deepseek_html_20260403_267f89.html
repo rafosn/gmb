@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>重返未来1999 · 真理揭示者 | 随机点名器</title>
+    <!-- SheetJS 核心库 -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        /* 英伦复古基调 + 神秘主义色调 */
+        body {
+            background: #1f1a1c;
+            background-image: radial-gradient(circle at 15% 30%, rgba(90, 60, 50, 0.4) 2%, transparent 2.5%),
+                              radial-gradient(circle at 75% 70%, rgba(160, 120, 80, 0.2) 1.5%, transparent 2%);
+            background-size: 48px 48px, 32px 32px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Times New Roman', 'Georgia', 'Cormorant Garamond', 'Segoe UI', serif;
+            padding: 24px;
+        }
+
+        /* 主容器：做旧羊皮纸质感 + 铜锈边框 */
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            background: #fdf7e7;
+            background: linear-gradient(145deg, #faf3e0 0%, #f3e9d2 100%);
+            border-radius: 28px 42px 28px 42px;
+            box-shadow: 0 30px 45px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 245, 215, 0.8);
+            padding: 28px 28px 32px;
+            border: 1px solid #c8aa6e;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        /* 装饰角落纹章 (英伦学院感) */
+        .container::before {
+            content: "⚜️";
+            position: absolute;
+            top: 12px;
+            left: 24px;
+            font-size: 28px;
+            opacity: 0.2;
+            font-family: monospace;
+            pointer-events: none;
+        }
+        .container::after {
+            content: "⚜️";
+            position: absolute;
+            bottom: 12px;
+            right: 24px;
+            font-size: 28px;
+            opacity: 0.2;
+            transform: rotate(90deg);
+            pointer-events: none;
+        }
+
+        /* 头部区域 */
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #c6a15b;
+            padding-bottom: 10px;
+            position: relative;
+        }
+        h1 {
+            font-size: 2.3rem;
+            font-weight: 600;
+            letter-spacing: 3px;
+            color: #2d2418;
+            text-shadow: 3px 3px 0px #dccfaa;
+            font-family: 'Cinema', 'Georgia', serif;
+            word-break: keep-all;
+        }
+        .sub {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #5f4c2b;
+            font-style: italic;
+        }
+        .total-badge {
+            background: #e6d8bd;
+            padding: 4px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            border: 1px solid #be9e60;
+            backdrop-filter: blur(2px);
+        }
+        .total-badge span {
+            font-weight: bold;
+            color: #9b4b2e;
+            font-size: 1.2rem;
+            margin: 0 4px;
+        }
+        .info-tip {
+            font-size: 0.7rem;
+            background: #e9dfc7;
+            padding: 4px 12px;
+            border-radius: 40px;
+            color: #6b4c2c;
+        }
+
+        /* 揭示者区域 */
+        .revealer-label {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 1rem;
+            letter-spacing: 3px;
+            font-weight: 500;
+            color: #bb7a3a;
+            text-transform: uppercase;
+            font-family: monospace;
+        }
+        .name-screen {
+            background: #fef7e8;
+            margin: 12px 0 8px;
+            border-radius: 42px;
+            box-shadow: inset 0 2px 6px rgba(80, 50, 20, 0.2), 0 12px 20px -8px rgba(0,0,0,0.3);
+            padding: 24px 20px;
+            text-align: center;
+            border: 1px solid #e9cf96;
+        }
+        #rollingName {
+            font-size: 4rem;
+            font-weight: 800;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            color: #6b3f1c;
+            text-shadow: 2px 2px 0 #e9c891;
+            letter-spacing: 2px;
+            transition: 0.1s;
+        }
+        @keyframes popReveal {
+            0% { transform: scale(0.96); opacity: 0.7; text-shadow: 0 0 0 #f5bc70; }
+            100% { transform: scale(1.02); opacity: 1; text-shadow: 0 0 10px #f3b05e; }
+        }
+        .highlight {
+            animation: popReveal 0.28s cubic-bezier(0.2, 1.2, 0.4, 1);
+        }
+
+        /* 速度控制区 (复古拉杆风格) */
+        .speed-control {
+            background: #e7dbbd;
+            border-radius: 48px;
+            padding: 10px 20px;
+            margin: 14px 0 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #be9e60;
+        }
+        .speed-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-family: monospace;
+            color: #4b341b;
+        }
+        input[type="range"] {
+            flex: 2;
+            min-width: 180px;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #ab8a54;
+            border-radius: 6px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #c17834;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #fae5b3;
+            box-shadow: 0 1px 4px black;
+        }
+        #speedValue {
+            background: #302217;
+            color: #e9cf9a;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        /* 按钮组 */
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 18px;
+            margin: 16px 0 10px;
+        }
+        .btn {
+            border: none;
+            background: #5f4430;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.1s linear;
+            box-shadow: 0 4px 0 #2f241b;
+            color: #fef0db;
+            font-family: 'Georgia', serif;
+            letter-spacing: 1px;
+        }
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #2f241b;
+        }
+        .btn-primary {
+            background: #a86f3c;
+            box-shadow: 0 4px 0 #614425;
+        }
+        .btn-outline {
+            background: #7c5b3e;
+            box-shadow: 0 4px 0 #4b341f;
+        }
+        .reset-btn {
+            background: #846b48;
+        }
+        .file-input-label {
+            cursor: pointer;
+        }
+        #excelInput {
+            display: none;
+        }
+        .status-msg {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 0.75rem;
+            background: #f2e8d4;
+            display: inline-block;
+            width: auto;
+            padding: 5px 20px;
+            border-radius: 60px;
+            font-style: italic;
+            color: #735f41;
+        }
+
+        /* 学生名录（可拖拽删除/添加输入框） */
+        .roster-section {
+            margin-top: 28px;
+            background: #e9deca;
+            border-radius: 32px;
+            padding: 16px 18px;
+            border-top: 2px solid #c8a868;
+            box-shadow: inset 0 1px 4px rgba(98, 68, 34, 0.1), 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .roster-title {
+            font-size: 1rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #4d311b;
+            border-left: 4px solid #c38b47;
+            padding-left: 14px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+        }
+        .add-student-area {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #fbf3e2;
+            padding: 6px 12px;
+            border-radius: 48px;
+        }
+        .add-student-area input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #bc8f54;
+            font-size: 0.9rem;
+            padding: 6px 8px;
+            outline: none;
+            font-family: 'Segoe UI', 'Georgia', monospace;
+            width: 140px;
+            color: #2f2419;
+        }
+        .add-student-area button {
+            background: #a76e39;
+            border: none;
+            color: white;
+            padding: 4px 14px;
+            border-radius: 32px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .student-list-container {
+            max-height: 210px;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 12px;
+            padding: 8px 4px;
+        }
+        .student-tag {
+            background: #fdf1e0;
+            border-radius: 40px;
+            padding: 6px 18px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #4a2f1a;
+            box-shadow: inset 0 0 0 1px #f7e5c2, 0 2px 5px rgba(0,0,0,0.1);
+            cursor: grab;
+            transition: 0.1s;
+            user-select: none;
+            backdrop-filter: blur(2px);
+            font-family: monospace;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .student-tag:active {
+            cursor: grabbing;
+        }
+        .student-tag.drag-over {
+            background: #e9c89b;
+            box-shadow: 0 0 0 2px #b47c44;
+        }
+        .delete-icon {
+            font-size: 1rem;
+            cursor: pointer;
+            color: #b55b3c;
+            font-weight: bold;
+            margin-left: 8px;
+            opacity: 0.6;
+            transition: 0.1s;
+        }
+        .delete-icon:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+        footer {
+            text-align: center;
+            font-size: 0.65rem;
+            margin-top: 20px;
+            color: #a28256;
+        }
+
+        /* 音乐按钮 旋转音符 */
+        .music-toggle {
+            position: fixed;
+            bottom: 28px;
+            left: 28px;
+            width: 52px;
+            height: 52px;
+            background: #2f241bbc;
+            backdrop-filter: blur(8px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4), 0 0 0 1px #ddb575;
+            z-index: 999;
+            transition: 0.2s;
+        }
+        .music-icon {
+            font-size: 2rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+            animation: spinSlow 8s linear infinite;
+            display: inline-block;
+            color: #ffdfaa;
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .music-toggle:hover {
+            transform: scale(1.05);
+            background: #4f3929cc;
+        }
+
+        @media (max-width: 700px) {
+            #rollingName { font-size: 2.2rem; }
+            .container { padding: 18px; }
+            .student-tag { font-size: 0.7rem; padding: 4px 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>我们终将揭示真理</h1>
+        <div class="sub">
+            <div class="total-badge">📜 名录人数 <span id="totalCount">0</span> 人</div>
+            <div class="info-tip">⚜️ 命运之轮 · 随机揭示 ⚜️</div>
+        </div>
+    </div>
+
+    <!-- 揭示者前缀 -->
+    <div class="revealer-label">📜 揭示者：</div>
+    <div class="name-screen">
+        <div id="rollingName">🎴 等待揭示</div>
+    </div>
+
+    <div class="speed-control">
+        <div class="speed-label"><span>🐚 迟缓</span></div>
+        <input type="range" id="speedSlider" min="0" max="100" value="70">
+        <div id="speedValue">85 ms</div>
+        <div class="speed-label"><span>⚡ 急速</span></div>
+    </div>
+
+    <div class="button-group">
+        <button id="actionBtn" class="btn btn-primary">🎭 随机揭示</button>
+        <button id="importBtn" class="btn btn-outline">📜 导入羊皮卷(Excel)</button>
+        <button id="resetDefaultBtn" class="btn reset-btn">🕯️ 重置奥秘名单</button>
+    </div>
+    <input type="file" id="excelInput" accept=".xlsx, .xls, .csv" />
+
+    <div style="display: flex; justify-content: center;">
+        <div id="msgArea" class="status-msg">✨ 已装载四班名录 · 真理将现 ✨</div>
+    </div>
+
+    <!-- 名录管理：展示全部学生 + 拖拽删除 + 添加姓名 -->
+    <div class="roster-section">
+        <div class="roster-title">
+            <span>📖 全部受试者名录</span>
+            <div class="add-student-area">
+                <input type="text" id="newStudentName" placeholder="键入新揭示者姓名" maxlength="20">
+                <button id="addStudentBtn">➕ 增添</button>
+            </div>
+        </div>
+        <div id="studentListContainer" class="student-list-container">
+            <!-- 动态渲染学生标签 -->
+        </div>
+        <div style="font-size: 0.7rem; margin-top: 8px; text-align: center; opacity: 0.7;">※ 拖动姓名至垃圾桶区域删除 ※</div>
+    </div>
+    <footer>🎵 真理的韵律 · 旋转音符可静默乐章</footer>
+</div>
+
+<!-- 左下角音乐控件 -->
+<div id="musicToggleBtn" class="music-toggle">
+    <div class="music-icon">♪♫</div>
+</div>
+
+<script>
+    // ----------------------------- 音频上下文 (优雅播放本地文件 bgm1) -----------------------------
+    // 注意: 由于浏览器策略，必须在用户首次交互后自动播放音频，但我们可以在页面加载时静默尝试并配合用户首次点击任意位置播放。
+    // 遵照需求: "打开网页时默认播放本地文件bgm1"，但现代浏览器限制自动播放策略，我们采用无声自动播放 + 用户首次交互恢复。
+    // 更优雅: 在文档任意点击时启动音频，但优先在页面加载后尝试播放并显示按钮状态。如果被阻止，按钮显示静音，点击按钮即恢复。
+    let audioContext = null;
+    let audioBuffer = null;
+    let isMusicPlaying = false;
+    let musicGainNode = null;
+    let currentSource = null;
+    let isAudioAllowed = false;
+
+    // 加载本地文件 bgm1 (假定文件位于根目录，名称为 bgm1.mp3 或 .wav，同时兼容 .ogg)
+    // 由于本地环境不确定具体格式，尝试 fetch 同目录 bgm1.mp3；若失败可fallback，但根据需求确保存在。
+    function initAudio() {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        musicGainNode = audioContext.createGain();
+        musicGainNode.connect(audioContext.destination);
+        musicGainNode.gain.value = 0.65;
+        // 加载bgm1
+        fetch('bgm1')
+            .then(response => {
+                if(!response.ok) throw new Error(`HTTP ${response.status}`);
+                return response.arrayBuffer();
+            })
+            .then(arrayBuffer => audioContext.decodeAudioData(arrayBuffer))
+            .then(buffer => {
+                audioBuffer = buffer;
+                // 自动播放尝试 (静默用户手势触发)
+                playBackgroundMusic();
+            })
+            .catch(err => {
+                console.warn("未找到bgm1文件或解码失败，尝试.mp3后缀", err);
+                fetch('bgm1.mp3')
+                    .then(resp => {
+                        if(!resp.ok) throw new Error('no bgm1.mp3');
+                        return resp.arrayBuffer();
+                    })
+                    .then(buf => audioContext.decodeAudioData(buf))
+                    .then(buff => {
+                        audioBuffer = buff;
+                        playBackgroundMusic();
+                    })
+                    .catch(e => {
+                        console.warn("未检测到bgm1音频文件，音乐功能不可用", e);
+                        document.getElementById("musicToggleBtn").style.opacity = "0.5";
+                    });
+            });
+    }
+
+    function playBackgroundMusic() {
+        if(!audioContext || !audioBuffer) return;
+        if(currentSource) {
+            try { currentSource.stop(); } catch(e) {}
+        }
+        currentSource = audioContext.createBufferSource();
+        currentSource.buffer = audioBuffer;
+        currentSource.loop = true;
+        currentSource.connect(musicGainNode);
+        currentSource.start(0);
+        isMusicPlaying = true;
+        // 更新按钮图标样式
+        const iconSpan = document.querySelector('.music-icon');
+        if(iconSpan) iconSpan.innerHTML = "♪♫";
+    }
+
+    function stopBackgroundMusic() {
+        if(currentSource) {
+            try { currentSource.stop(); } catch(e) {}
+            currentSource = null;
+        }
+        isMusicPlaying = false;
+        const iconSpan = document.querySelector('.music-icon');
+        if(iconSpan) iconSpan.innerHTML = "♩♬";
+    }
+
+    function toggleMusic() {
+        if(!audioContext || !audioBuffer) {
+            // 尝试重新初始化或者提示
+            return;
+        }
+        // 需要确保 AudioContext 未挂起
+        if(audioContext.state === 'suspended') {
+            audioContext.resume().then(() => {
+                if(!isMusicPlaying) {
+                    playBackgroundMusic();
+                } else {
+                    stopBackgroundMusic();
+                }
+            });
+        } else {
+            if(isMusicPlaying) {
+                stopBackgroundMusic();
+            } else {
+                playBackgroundMusic();
+            }
+        }
+    }
+
+    // 页面启动后，全局点击启动音频上下文（满足自动播放策略的同时默认播放）
+    let audioStarted = false;
+    function startAudioOnUserGesture() {
+        if(audioStarted) return;
+        if(audioContext && audioContext.state === 'suspended') {
+            audioContext.resume().then(() => {
+                if(audioBuffer && !isMusicPlaying) {
+                    playBackgroundMusic();
+                }
+                audioStarted = true;
+            });
+        } else if(audioContext && audioBuffer && !isMusicPlaying) {
+            playBackgroundMusic();
+            audioStarted = true;
+        } else {
+            audioStarted = true;
+        }
+    }
+    // 用户首次点击页面任意位置即可开启音乐 (并且满足浏览器自动播放策略)
+    document.body.addEventListener('click', startAudioOnUserGesture, { once: true });
+    // 独立按钮同样控制切换
+    document.getElementById('musicToggleBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if(!audioContext) initAudio();
+        startAudioOnUserGesture();
+        toggleMusic();
+    });
+
+    // ----------------------------- 点名器核心逻辑 -----------------------------
+    const DEFAULT_NAMES = [
+        "王明麒", "田昊鑫", "丘晓豪", "匡世国", "朱亭宇", "刘昕妍", "刘洪宇", "许鹏程", "孙瑞清",
+        "李旭喆", "李林泽", "李依娜", "李昱晨", "李思嘉", "杨欣炎", "杨晨朗", "吴文深", "邱彤",
+        "何青羲", "谷采薇", "汪俊驰", "沈奕延", "宋雨函", "张菁洋", "张盛意", "陈志浩", "陈禹良",
+        "陈彦安", "陈嫣然", "林安祖", "周佳骏", "周帝", "郑子谦", "郑会玺", "郑家乐", "柳彦博",
+        "钟营菠", "段诗语", "姜皓轩", "洪扬", "洪亮铮", "姚孝霖", "贺鹏宇", "秦弘政", "柴郡",
+        "高玥", "郭芳菲", "唐景睿", "龚钊祺", "雷子琪", "潘子颖"
+    ];
+
+    const MIN_DELAY = 25;
+    const MAX_DELAY = 220;
+
+    let studentNames = [...DEFAULT_NAMES];
+    let rollingTimer = null;
+    let isRolling = false;
+    let currentSpeed = 85;
+
+    // DOM 元素
+    const rollingNameDiv = document.getElementById("rollingName");
+    const actionBtn = document.getElementById("actionBtn");
+    const importBtn = document.getElementById("importBtn");
+    const resetDefaultBtn = document.getElementById("resetDefaultBtn");
+    const speedSlider = document.getElementById("speedSlider");
+    const speedValueSpan = document.getElementById("speedValue");
+    const totalCountSpan = document.getElementById("totalCount");
+    const msgArea = document.getElementById("msgArea");
+    const excelFileInput = document.getElementById("excelInput");
+    const studentListContainer = document.getElementById("studentListContainer");
+    const newStudentInput = document.getElementById("newStudentName");
+    const addStudentBtn = document.getElementById("addStudentBtn");
+
+    function delayToSliderValue(delayMs) {
+        let v = (MAX_DELAY - delayMs) / (MAX_DELAY - MIN_DELAY) * 100;
+        return Math.min(100, Math.max(0, Math.round(v)));
+    }
+    function sliderValueToDelay(sliderVal) {
+        let ratio = sliderVal / 100;
+        let delay = MAX_DELAY - ratio * (MAX_DELAY - MIN_DELAY);
+        return Math.min(MAX_DELAY, Math.max(MIN_DELAY, Math.round(delay)));
+    }
+
+    function updateTotalAndRoster() {
+        totalCountSpan.innerText = studentNames.length;
+        renderStudentList();
+        if(studentNames.length === 0) {
+            rollingNameDiv.innerText = "⚠️ 无人名录，请添加";
+            actionBtn.disabled = true;
+        } else {
+            actionBtn.disabled = false;
+            if(!isRolling && (rollingNameDiv.innerText === "⚠️ 无人名录，请添加" || rollingNameDiv.innerText === "🎴 等待揭示" || rollingNameDiv.innerText === "")) {
+                rollingNameDiv.innerText = studentNames[0];
+            }
+        }
+    }
+
+    function renderStudentList() {
+        studentListContainer.innerHTML = "";
+        studentNames.forEach((name, idx) => {
+            const tag = document.createElement('div');
+            tag.className = 'student-tag';
+            tag.setAttribute('data-name', name);
+            tag.setAttribute('data-index', idx);
+            tag.innerHTML = `<span>${name}</span><span class="delete-icon" data-name="${name}">🗑️</span>`;
+            // 拖拽删除: 将学生拖拽到垃圾桶区域 (直接监听dragstart)
+            tag.setAttribute('draggable', 'true');
+            tag.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', name);
+                e.dataTransfer.effectAllowed = 'move';
+            });
+            tag.addEventListener('dragend', (e) => {});
+            // 删除按钮直接删除
+            const delSpan = tag.querySelector('.delete-icon');
+            delSpan.addEventListener('click', (e) => {
+                e.stopPropagation();
+                removeStudentByName(name);
+            });
+            studentListContainer.appendChild(tag);
+        });
+    }
+
+    // 拖拽区域整个容器支持 drop 删除
+    function setupDropToDelete() {
+        const rosterContainer = document.querySelector('.roster-section');
+        rosterContainer.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        });
+        rosterContainer.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const draggedName = e.dataTransfer.getData('text/plain');
+            if(draggedName && studentNames.includes(draggedName)) {
+                removeStudentByName(draggedName);
+                showMessage(`🗑️ 揭示者「${draggedName}」已从名录中移去`, false);
+            }
+        });
+    }
+
+    function removeStudentByName(name) {
+        if(isRolling) stopRollingAndPick();
+        const idx = studentNames.indexOf(name);
+        if(idx !== -1) {
+            studentNames.splice(idx, 1);
+            updateTotalAndRoster();
+            if(studentNames.length === 0) rollingNameDiv.innerText = "📭 名录空虚，请增添";
+            else if(!isRolling && (rollingNameDiv.innerText === name || !studentNames.includes(rollingNameDiv.innerText))) {
+                rollingNameDiv.innerText = studentNames[0];
+            }
+            showMessage(`「${name}」已被移出命运轮盘`, false);
+        }
+    }
+
+    function addStudentByName(newName) {
+        let trimmed = newName.trim();
+        if(trimmed === "") {
+            showMessage("姓名不可为空", true);
+            return false;
+        }
+        if(studentNames.includes(trimmed)) {
+            showMessage("该揭示者已存在名录中", true);
+            return false;
+        }
+        if(isRolling) stopRollingAndPick();
+        studentNames.push(trimmed);
+        updateTotalAndRoster();
+        if(!isRolling) rollingNameDiv.innerText = trimmed;
+        showMessage(`➕ 新增揭示者「${trimmed}」`, false);
+        return true;
+    }
+
+    function showMessage(msg, isError = false) {
+        msgArea.innerText = msg;
+        msgArea.style.background = isError ? "#f2ded0" : "#e2d8bd";
+        msgArea.style.color = isError ? "#a1421a" : "#5f3f24";
+        setTimeout(() => {
+            if(msgArea.innerText === msg) {
+                msgArea.style.background = "#f2e8d4";
+                msgArea.style.color = "#735f41";
+                if(!isRolling && studentNames.length) msgArea.innerText = `📖 名录共 ${studentNames.length} 人`;
+                else if(isRolling) msgArea.innerText = `🎭 揭示轮转中 (${studentNames.length})`;
+                else if(studentNames.length===0) msgArea.innerText = "⚜️ 名录虚空，请增添或重置";
+                else msgArea.innerText = `✨ 已就绪 · 真理待揭 ✨`;
+            }
+        }, 1800);
+    }
+
+    function stopRollingAndPick() {
+        if(rollingTimer) { clearInterval(rollingTimer); rollingTimer = null; }
+        if(isRolling) {
+            isRolling = false;
+            actionBtn.innerHTML = "🎭 随机揭示";
+            const currentName = rollingNameDiv.innerText;
+            if(studentNames.length > 0 && currentName && currentName !== "📭 名录空虚，请增添" && currentName !== "⚠️ 无人名录，请添加") {
+                rollingNameDiv.classList.add("highlight");
+                setTimeout(() => rollingNameDiv.classList.remove("highlight"), 400);
+                showMessage(`✨ 真理揭示者：${currentName} ✨`, false);
+            } else if(studentNames.length === 0) {
+                rollingNameDiv.innerText = "📭 名录空虚，请添加";
+                showMessage("名录无人，无法揭示", true);
+            } else {
+                if(studentNames.length>0) rollingNameDiv.innerText = studentNames[0];
+            }
+        }
+    }
+
+    function startRolling() {
+        if(studentNames.length === 0) { showMessage("名录虚空，请增添姓名", true); return false; }
+        if(rollingTimer) clearInterval(rollingTimer);
+        isRolling = true;
+        actionBtn.innerHTML = "⏹️ 揭示中止";
+        const randIdx = Math.floor(Math.random() * studentNames.length);
+        rollingNameDiv.innerText = studentNames[randIdx];
+        rollingTimer = setInterval(() => {
+            if(studentNames.length > 0 && isRolling) {
+                const idx = Math.floor(Math.random() * studentNames.length);
+                rollingNameDiv.innerText = studentNames[idx];
+            } else if(studentNames.length === 0 && isRolling) {
+                stopRollingAndPick();
+            }
+        }, currentSpeed);
+        showMessage(`🎭 命运轮盘转动 · 间隔 ${currentSpeed}ms`, false);
+        return true;
+    }
+
+    function toggleRolling() {
+        if(studentNames.length === 0) { showMessage("名录空虚，请先增添或重置", true); return; }
+        if(isRolling) stopRollingAndPick();
+        else startRolling();
+    }
+
+    function changeSpeedBySliderValue(sliderVal) {
+        const newDelay = sliderValueToDelay(sliderVal);
+        if(newDelay === currentSpeed) return;
+        currentSpeed = newDelay;
+        speedValueSpan.innerText = currentSpeed + " ms";
+        if(isRolling && rollingTimer) {
+            clearInterval(rollingTimer);
+            rollingTimer = setInterval(() => {
+                if(studentNames.length>0 && isRolling) {
+                    const idx = Math.floor(Math.random() * studentNames.length);
+                    rollingNameDiv.innerText = studentNames[idx];
+                } else if(studentNames.length===0 && isRolling) stopRollingAndPick();
+            }, currentSpeed);
+        }
+    }
+
+    function resetToDefault() {
+        if(isRolling) stopRollingAndPick();
+        studentNames = [...DEFAULT_NAMES];
+        updateTotalAndRoster();
+        rollingNameDiv.innerText = studentNames[0];
+        showMessage(`重置为四班奥秘名录，共 ${studentNames.length} 人`, false);
+        actionBtn.innerHTML = "🎭 随机揭示";
+        isRolling = false;
+        if(rollingTimer) clearInterval(rollingTimer);
+        rollingTimer = null;
+    }
+
+    function importExcel(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+            if(!rows || rows.length<2) { showMessage("羊皮卷无有效数据", true); return; }
+            let nameCol = -1;
+            const header = rows[0];
+            for(let i=0;i<header.length;i++) {
+                let h = String(header[i]).trim();
+                if(h === "姓名" || h === "name" || h === "Name") { nameCol = i; break; }
+            }
+            if(nameCol === -1) nameCol = 0;
+            let names = [];
+            for(let i=1;i<rows.length;i++) {
+                let val = rows[i][nameCol];
+                if(val && String(val).trim() !== "") names.push(String(val).trim());
+            }
+            if(names.length===0) { showMessage("未提取到姓名", true); return; }
+            if(isRolling) stopRollingAndPick();
+            studentNames = [...names];
+            updateTotalAndRoster();
+            rollingNameDiv.innerText = studentNames[0];
+            showMessage(`导入成功！名录收录 ${studentNames.length} 人`, false);
+            if(rollingTimer) clearInterval(rollingTimer);
+            isRolling = false;
+            actionBtn.innerHTML = "🎭 随机揭示";
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function initSpeedSlider() {
+        const initVal = delayToSliderValue(currentSpeed);
+        speedSlider.value = initVal;
+        speedValueSpan.innerText = currentSpeed + " ms";
+        speedSlider.addEventListener("input", (e) => changeSpeedBySliderValue(parseInt(e.target.value)));
+    }
+
+    // 事件绑定
+    actionBtn.addEventListener("click", toggleRolling);
+    importBtn.addEventListener("click", () => excelFileInput.click());
+    resetDefaultBtn.addEventListener("click", resetToDefault);
+    excelFileInput.addEventListener("change", (e) => {
+        if(e.target.files.length) importExcel(e.target.files[0]);
+        excelFileInput.value = "";
+    });
+    addStudentBtn.addEventListener("click", () => {
+        const val = newStudentInput.value.trim();
+        if(addStudentByName(val)) newStudentInput.value = "";
+    });
+    newStudentInput.addEventListener("keypress", (e) => {
+        if(e.key === "Enter") {
+            addStudentByName(newStudentInput.value.trim());
+            newStudentInput.value = "";
+        }
+    });
+
+    setupDropToDelete();
+    updateTotalAndRoster();
+    initSpeedSlider();
+    if(studentNames.length) rollingNameDiv.innerText = studentNames[0];
+    showMessage("⚜️ 真理之眼已开 · 可导入羊皮卷或增添名录 ⚜️", false);
+    initAudio();  // 预加载音频上下文
+</script>
+</body>
+</html>
